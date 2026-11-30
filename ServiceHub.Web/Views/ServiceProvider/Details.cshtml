@@ -19,6 +19,8 @@
                 </div>
                 <p class="text-muted">@(Model.Description ?? "No description provided.")</p>
                 <dl class="row mt-4">
+                    <dt class="col-sm-4">Category</dt>
+                    <dd class="col-sm-8">@Model.Category</dd>
                     <dt class="col-sm-4">Price</dt>
                     <dd class="col-sm-8">@Model.Price.ToString("0.00")</dd>
                     <dt class="col-sm-4">Estimated duration</dt>

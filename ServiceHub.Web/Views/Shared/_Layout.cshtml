@@ -29,6 +29,9 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Services" asp-action="Index">Browse</a>
+                        </li>
                         @if (User.IsInRole(ServiceHub.Web.Models.AppRoles.ServiceProvider))
                         {
                             <li class="nav-item">
@@ -66,7 +69,22 @@
     <main role="main" class="flex-grow-1 py-4">
         <div class="container">
             <partial name="_NotificationPartial" />
-            @RenderBody()
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="row g-4">
+                    <div class="col-lg-3">
+                        @await Component.InvokeAsync("UserProfile")
+                        @await Component.InvokeAsync("RoleSidebar")
+                    </div>
+                    <div class="col-lg-9">
+                        @RenderBody()
+                    </div>
+                </div>
+            }
+            else
+            {
+                @RenderBody()
+            }
         </div>
     </main>
 

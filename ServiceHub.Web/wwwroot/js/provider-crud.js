@@ -161,6 +161,10 @@ function initProviderServicesCrud() {
       const s = result.data.service;
       editForm.querySelector('input[name="Id"]').value = s.id;
       editForm.querySelector('input[name="ServiceName"]').value = s.serviceName;
+      const categorySelect = editForm.querySelector('select[name="Category"]');
+      if (categorySelect && s.category) {
+        categorySelect.value = s.category;
+      }
       editForm.querySelector('textarea[name="Description"]').value = s.description || "";
       editForm.querySelector('input[name="Price"]').value = s.price;
       editForm.querySelector('input[name="EstimatedDurationMinutes"]').value = s.estimatedDurationMinutes;
@@ -215,6 +219,7 @@ function initProviderServicesCrud() {
       <tr id="service-row-${s.id}">
         <th scope="row" class="fw-semibold">
           <div>${escapeHtml(s.serviceName)}</div>
+          ${s.category ? `<small class="badge text-bg-light border">${escapeHtml(s.category)}</small>` : ""}
           ${s.description ? `<small class="text-muted text-truncate d-block" style="max-width: 280px;">${escapeHtml(s.description)}</small>` : ""}
         </th>
         <td>$${s.priceFormatted}</td>

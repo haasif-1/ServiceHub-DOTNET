@@ -1,0 +1,8 @@
+@model ServiceHub.Web.Models.ViewModels.BookingListPageViewModel
+@{
+    ViewData["Title"] = "My bookings";
+}
+
+<h1 class="h3">My bookings</h1>
+<p class="text-muted">Only bookings created with your account are listed here.</p>
+<partial name="_BookingList" model="Model" />

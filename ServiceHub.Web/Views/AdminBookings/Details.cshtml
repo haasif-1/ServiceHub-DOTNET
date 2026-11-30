@@ -1,0 +1,55 @@
+@model ServiceHub.Web.Models.ViewModels.AdminBookingDetailsPageViewModel
+@{
+    ViewData["Title"] = "Booking details";
+    var booking = Model.Booking;
+}
+
+<a asp-action="Index" class="text-decoration-none">&larr; All bookings</a>
+<article class="card shadow-sm border-0 mt-3">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between gap-3">
+            <h1 class="h3">@booking.ServiceName</h1>
+            <partial name="_BookingStatusBadge" model="booking.Status" />
+        </div>
+        <dl class="row mt-3">
+            <dt class="col-sm-4">Customer</dt>
+            <dd class="col-sm-8">@booking.CustomerName</dd>
+            <dt class="col-sm-4">Provider</dt>
+            <dd class="col-sm-8">@booking.ProviderName</dd>
+            <dt class="col-sm-4">When</dt>
+            <dd class="col-sm-8">@booking.BookingDate.ToString("yyyy-MM-dd") at @booking.PreferredTime.ToString(@"hh\:mm")</dd>
+            <dt class="col-sm-4">Address</dt>
+            <dd class="col-sm-8">@booking.CustomerAddress, @booking.City</dd>
+            <dt class="col-sm-4">Price snapshot</dt>
+            <dd class="col-sm-8">$@booking.PriceSnapshot.ToString("0.00")</dd>
+            @if (!string.IsNullOrWhiteSpace(booking.CustomerNotes))
+            {
+                <dt class="col-sm-4">Notes</dt>
+                <dd class="col-sm-8">@booking.CustomerNotes</dd>
+            }
+        </dl>
+        @if (BookingStatuses.CanAdminAssign(booking.Status))
+        {
+            <form asp-action="Assign" asp-route-id="@booking.Id" method="post" class="row g-2 align-items-end js-booking-action">
+                @Html.AntiForgeryToken()
+                <div class="col-md-8">
+                    <label class="form-label" for="ProviderUserId">Assign service provider</label>
+                    <select class="form-select" id="ProviderUserId" name="ProviderUserId" required>
+                        <option value="">Choose a provider</option>
+                        @foreach (var provider in Model.Providers)
+                        {
+                            <option value="@provider.UserId">@provider.FullName (@provider.ActiveServiceCount active services)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-primary">Assign</button>
+                </div>
+            </form>
+        }
+    </div>
+</article>
+
+@section Scripts {
+    <script src="~/js/booking-ajax.js" asp-append-version="true"></script>
+}

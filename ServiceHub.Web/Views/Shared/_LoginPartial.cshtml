@@ -59,6 +59,20 @@
                         Dashboard
                     </a>
                 </li>
+                @if (User.IsInRole(AppRoles.Customer))
+                {
+                    <li><a class="dropdown-item" asp-controller="Services" asp-action="Index">Browse services</a></li>
+                    <li><a class="dropdown-item" asp-controller="CustomerBookings" asp-action="Index">My bookings</a></li>
+                }
+                @if (User.IsInRole(AppRoles.Admin))
+                {
+                    <li><a class="dropdown-item" asp-controller="AdminBookings" asp-action="Index">Manage bookings</a></li>
+                    <li><a class="dropdown-item" asp-controller="AdminProviders" asp-action="Index">Manage providers</a></li>
+                }
+                @if (User.IsInRole(AppRoles.ServiceProvider))
+                {
+                    <li><a class="dropdown-item" asp-controller="ProviderBookings" asp-action="Index">Assigned bookings</a></li>
+                }
                 @if (User.IsInRole(AppRoles.ServiceProvider))
                 {
                     <li>

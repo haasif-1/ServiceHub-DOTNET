@@ -1,0 +1,77 @@
+@model ServiceHub.Web.Models.ViewModels.ServiceCatalogPageViewModel
+@{
+    ViewData["Title"] = "Browse services";
+}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Browse services</h1>
+        <p class="text-muted mb-0">Active services from service provider accounts.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-3">
+        @await Component.InvokeAsync("ServiceCategories", new { selected = Model.Category })
+    </div>
+    <div class="col-lg-9">
+        <form id="service-search-form" method="get" asp-action="Index" class="row g-2 align-items-end mb-3">
+            <div class="col-md-6">
+                <label class="form-label" for="service-search">Search by name</label>
+                <input class="form-control" id="service-search" name="search" value="@Model.Search" maxlength="80" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="service-category">Category</label>
+                <select class="form-select" id="service-category" name="category">
+                    <option value="">All categories</option>
+                    @foreach (var category in ServiceCategories.All)
+                    {
+                        <option value="@category" selected="@(Model.Category == category)">@category</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100" id="service-search-button">Search</button>
+            </div>
+        </form>
+        <p class="text-muted small" id="service-result-count">@Model.TotalCount service@(Model.TotalCount == 1 ? "" : "s")</p>
+        <div id="service-results" class="row g-3">
+            @foreach (var service in Model.Services)
+            {
+                <div class="col-md-6">
+                    <article class="card h-100 shadow-sm border-0">
+                        <div class="card-body d-flex flex-column">
+                            <span class="badge text-bg-light border align-self-start mb-2">@service.Category</span>
+                            <h2 class="h5">@service.ServiceName</h2>
+                            <p class="text-muted small flex-grow-1">@(service.Description ?? "No description provided.")</p>
+                            <p class="mb-1"><strong>@service.ProviderName</strong></p>
+                            <p class="mb-3">$@service.Price.ToString("0.00") · @service.EstimatedDurationMinutes min</p>
+                            <a class="btn btn-outline-primary mt-auto" asp-action="Details" asp-route-id="@service.Id">View details</a>
+                        </div>
+                    </article>
+                </div>
+            }
+        </div>
+        @if (Model.Services.Count == 0)
+        {
+            <div class="alert alert-light border" id="service-empty">No active services match this search.</div>
+        }
+        @if (Model.TotalPages > 1)
+        {
+            <nav class="mt-3" aria-label="Service pages">
+                <ul class="pagination">
+                    @for (var pageNumber = 1; pageNumber <= Model.TotalPages; pageNumber++)
+                    {
+                        <li class="page-item @(pageNumber == Model.Page ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-page="@pageNumber" asp-route-search="@Model.Search" asp-route-category="@Model.Category">@pageNumber</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/booking-ajax.js" asp-append-version="true"></script>
+}

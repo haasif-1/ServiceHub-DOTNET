@@ -1,0 +1,39 @@
+@model IReadOnlyList<ServiceHub.Web.Models.ViewModels.ProviderOptionViewModel>
+@{
+    ViewData["Title"] = "Service providers";
+}
+
+<h1 class="h3">Service providers</h1>
+<p class="text-muted">Profiles and offered services. Passwords stay in Identity and are not edited here.</p>
+@if (Model.Count == 0)
+{
+    <div class="alert alert-light border">No service provider accounts yet.</div>
+}
+else
+{
+    <div class="table-responsive card shadow-sm border-0">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Provider</th>
+                    <th>Email</th>
+                    <th>Active services</th>
+                    <th>Account</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var provider in Model)
+                {
+                    <tr>
+                        <td>@provider.FullName</td>
+                        <td>@provider.Email</td>
+                        <td>@provider.ActiveServiceCount</td>
+                        <td>@(provider.IsLockedOut ? "Locked" : "Active")</td>
+                        <td class="text-end"><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@provider.UserId">Profile</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

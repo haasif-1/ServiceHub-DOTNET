@@ -1,0 +1,8 @@
+@model ServiceHub.Web.Models.ViewModels.BookingListPageViewModel
+@{
+    ViewData["Title"] = "Assigned bookings";
+}
+
+<h1 class="h3">Assigned bookings</h1>
+<p class="text-muted">Bookings linked to your provider account.</p>
+<partial name="_BookingList" model="Model" />

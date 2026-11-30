@@ -8,8 +8,18 @@
         <p class="text-uppercase text-primary fw-semibold mb-2">Customer dashboard</p>
         <h1 class="h2 mb-2">Welcome, @Model.FullName</h1>
         <p class="text-muted mb-4">Role: <strong>@Model.Role</strong></p>
-        <div class="alert alert-light border mb-0" role="status">
-            Dashboard functionality will be implemented in a later phase.
+        @if (ViewData["ContinueServiceId"] is long)
+        {
+            <div class="alert alert-primary d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                <span>You have a booking in progress.</span>
+                <a class="btn btn-primary btn-sm" asp-controller="CustomerBookings" asp-action="Create">Continue booking</a>
+            </div>
+        }
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <a class="btn btn-primary" asp-controller="Services" asp-action="Index">Browse services</a>
+            <a class="btn btn-outline-primary" asp-controller="CustomerBookings" asp-action="Index">My bookings</a>
         </div>
+        @await Component.InvokeAsync("DashboardStatistics")
+        @await Component.InvokeAsync("RecentBookings")
     </div>
 </section>

@@ -56,6 +56,7 @@
                     <tr id="service-row-@service.Id">
                         <th scope="row" class="fw-semibold">
                             <div>@service.ServiceName</div>
+                            <small class="badge text-bg-light border">@service.Category</small>
                             @if (!string.IsNullOrWhiteSpace(service.Description))
                             {
                                 <small class="text-muted text-truncate d-block" style="max-width: 280px;">@service.Description</small>

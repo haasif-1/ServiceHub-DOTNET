@@ -1,0 +1,32 @@
+@model ServiceHub.Web.Models.ViewModels.ServiceCatalogItemViewModel
+@{
+    ViewData["Title"] = Model.ServiceName;
+}
+
+<a asp-action="Index" class="text-decoration-none">&larr; All services</a>
+<article class="card shadow-sm border-0 mt-3">
+    <div class="card-body p-4">
+        <span class="badge text-bg-light border">@Model.Category</span>
+        <h1 class="h2 mt-2">@Model.ServiceName</h1>
+        <p class="text-muted">@(Model.Description ?? "No description provided.")</p>
+        <dl class="row">
+            <dt class="col-sm-4">Price</dt>
+            <dd class="col-sm-8">$@Model.Price.ToString("0.00")</dd>
+            <dt class="col-sm-4">Estimated duration</dt>
+            <dd class="col-sm-8">@Model.EstimatedDurationMinutes minutes</dd>
+            <dt class="col-sm-4">Provider</dt>
+            <dd class="col-sm-8">@Model.ProviderName</dd>
+            @if (!string.IsNullOrWhiteSpace(Model.ProviderPhone))
+            {
+                <dt class="col-sm-4">Phone</dt>
+                <dd class="col-sm-8">@Model.ProviderPhone</dd>
+            }
+            <dt class="col-sm-4">Availability</dt>
+            <dd class="col-sm-8">@(Model.IsActive ? "Available to book" : "Unavailable")</dd>
+        </dl>
+        @if (User.IsInRole(AppRoles.Customer) || User.Identity?.IsAuthenticated != true)
+        {
+            <a class="btn btn-primary" asp-action="Book" asp-route-id="@Model.Id">Book now</a>
+        }
+    </div>
+</article>

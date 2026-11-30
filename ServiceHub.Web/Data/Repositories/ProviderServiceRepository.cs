@@ -22,10 +22,10 @@ public sealed class ProviderServiceRepository : DapperGenericRepository<Provider
     {
         const string sql = """
             INSERT INTO ProviderServices
-                (ProviderUserId, ServiceName, Description, Price, EstimatedDurationMinutes,
+                (ProviderUserId, ServiceName, Category, Description, Price, EstimatedDurationMinutes,
                  IsActive, CreatedAtUtc, UpdatedAtUtc)
             VALUES
-                (@ProviderUserId, @ServiceName, @Description, @Price, @EstimatedDurationMinutes,
+                (@ProviderUserId, @ServiceName, @Category, @Description, @Price, @EstimatedDurationMinutes,
                  @IsActive, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
             SELECT LAST_INSERT_ID();
             """;
@@ -40,6 +40,7 @@ public sealed class ProviderServiceRepository : DapperGenericRepository<Provider
                 {
                     entity.ProviderUserId,
                     entity.ServiceName,
+                    entity.Category,
                     entity.Description,
                     entity.Price,
                     entity.EstimatedDurationMinutes,
@@ -53,6 +54,7 @@ public sealed class ProviderServiceRepository : DapperGenericRepository<Provider
         const string sql = """
             UPDATE ProviderServices
             SET ServiceName = @ServiceName,
+                Category = @Category,
                 Description = @Description,
                 Price = @Price,
                 EstimatedDurationMinutes = @EstimatedDurationMinutes,
@@ -71,6 +73,7 @@ public sealed class ProviderServiceRepository : DapperGenericRepository<Provider
                 {
                     entity.Id,
                     entity.ServiceName,
+                    entity.Category,
                     entity.Description,
                     entity.Price,
                     entity.EstimatedDurationMinutes,
@@ -86,7 +89,7 @@ public sealed class ProviderServiceRepository : DapperGenericRepository<Provider
         CancellationToken cancellationToken = default)
     {
         const string sql = """
-            SELECT Id, ServiceName, Description, Price, EstimatedDurationMinutes,
+            SELECT Id, ServiceName, Category, Description, Price, EstimatedDurationMinutes,
                    IsActive, CreatedAtUtc, UpdatedAtUtc
             FROM ProviderServices
             WHERE ProviderUserId = @ProviderUserId
@@ -108,7 +111,7 @@ public sealed class ProviderServiceRepository : DapperGenericRepository<Provider
         CancellationToken cancellationToken = default)
     {
         const string sql = """
-            SELECT Id, ServiceName, Description, Price, EstimatedDurationMinutes,
+            SELECT Id, ServiceName, Category, Description, Price, EstimatedDurationMinutes,
                    IsActive, CreatedAtUtc, UpdatedAtUtc
             FROM ProviderServices
             WHERE Id = @Id AND ProviderUserId = @ProviderUserId
@@ -132,10 +135,10 @@ public sealed class ProviderServiceRepository : DapperGenericRepository<Provider
     {
         const string sql = """
             INSERT INTO ProviderServices
-                (ProviderUserId, ServiceName, Description, Price, EstimatedDurationMinutes,
+                (ProviderUserId, ServiceName, Category, Description, Price, EstimatedDurationMinutes,
                  IsActive, CreatedAtUtc, UpdatedAtUtc)
             VALUES
-                (@ProviderUserId, @ServiceName, @Description, @Price, @EstimatedDurationMinutes,
+                (@ProviderUserId, @ServiceName, @Category, @Description, @Price, @EstimatedDurationMinutes,
                  @IsActive, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
             SELECT LAST_INSERT_ID();
             """;
@@ -150,6 +153,7 @@ public sealed class ProviderServiceRepository : DapperGenericRepository<Provider
                 {
                     ProviderUserId = providerUserId,
                     model.ServiceName,
+                    model.Category,
                     model.Description,
                     model.Price,
                     model.EstimatedDurationMinutes,
@@ -167,6 +171,7 @@ public sealed class ProviderServiceRepository : DapperGenericRepository<Provider
         const string sql = """
             UPDATE ProviderServices
             SET ServiceName = @ServiceName,
+                Category = @Category,
                 Description = @Description,
                 Price = @Price,
                 EstimatedDurationMinutes = @EstimatedDurationMinutes,
@@ -186,6 +191,7 @@ public sealed class ProviderServiceRepository : DapperGenericRepository<Provider
                     Id = id,
                     ProviderUserId = providerUserId,
                     model.ServiceName,
+                    model.Category,
                     model.Description,
                     model.Price,
                     model.EstimatedDurationMinutes,

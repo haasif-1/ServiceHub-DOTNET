@@ -1,0 +1,38 @@
+@model ServiceHub.Web.Models.ViewModels.DashboardStatisticsViewModel
+@using ServiceHub.Web.Models.ViewModels
+
+<section class="mb-4" aria-label="Dashboard statistics">
+    @if (!Model.IsAvailable)
+    {
+        <div class="alert alert-light border mb-0">Statistics are unavailable right now.</div>
+    }
+    else if (Model.Role == AppRoles.Admin)
+    {
+        <div class="row g-3">
+            <partial name="_StatCard" model="@(new StatCard("Customers", Model.TotalCustomers))" />
+            <partial name="_StatCard" model="@(new StatCard("Service providers", Model.TotalServiceProviders))" />
+            <partial name="_StatCard" model="@(new StatCard("Active services", Model.ActiveServices))" />
+            <partial name="_StatCard" model="@(new StatCard("Bookings", Model.TotalBookings))" />
+            <partial name="_StatCard" model="@(new StatCard("Pending", Model.PendingBookings))" />
+            <partial name="_StatCard" model="@(new StatCard("Completed", Model.CompletedBookings))" />
+        </div>
+    }
+    else if (Model.Role == AppRoles.ServiceProvider)
+    {
+        <div class="row g-3">
+            <partial name="_StatCard" model="@(new StatCard("Assigned to me", Model.TotalBookings))" />
+            <partial name="_StatCard" model="@(new StatCard("Awaiting response", Model.AwaitingBookings))" />
+            <partial name="_StatCard" model="@(new StatCard("In progress", Model.InProgressBookings))" />
+            <partial name="_StatCard" model="@(new StatCard("Completed", Model.CompletedBookings))" />
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            <partial name="_StatCard" model="@(new StatCard("My bookings", Model.TotalBookings))" />
+            <partial name="_StatCard" model="@(new StatCard("Pending", Model.PendingBookings))" />
+            <partial name="_StatCard" model="@(new StatCard("Completed", Model.CompletedBookings))" />
+            <partial name="_StatCard" model="@(new StatCard("Cancelled", Model.CancelledBookings))" />
+        </div>
+    }
+</section>

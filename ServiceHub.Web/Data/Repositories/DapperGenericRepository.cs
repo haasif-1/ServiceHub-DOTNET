@@ -58,6 +58,14 @@ public abstract class DapperGenericRepository<T, TKey> : IRepository<T, TKey> wh
 
     /// <summary>
     /// Inserts an entity and returns the generated primary key.
+    /// </summary>
+    public virtual Task<TKey> AddAsync(T entity, CancellationToken cancellationToken = default)
+    {
+        return InsertAsync(entity, cancellationToken);
+    }
+
+    /// <summary>
+    /// Inserts an entity and returns the generated primary key.
     /// Derived repositories provide the parameterized SQL and parameters.
     /// </summary>
     public abstract Task<TKey> InsertAsync(T entity, CancellationToken cancellationToken = default);

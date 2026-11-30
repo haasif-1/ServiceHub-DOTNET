@@ -59,6 +59,28 @@ dotnet user-secrets set "Authentication:Google:ClientSecret" "your-client-secret
 
 The Google button appears on the login page only after both values are set.
 
+## Booking workflow
+
+Customers browse `/Services`, open a service detail page, and click **Book Now**.  The booking form saves a draft to ASP.NET Core session on each step and never trusts client-submitted prices — the final price is re-fetched from MySQL by `BookingService` before the booking is persisted.
+
+Allowed customer actions: create, review, confirm, cancel (before work starts), view history.
+
+Provider actions: accept, reject, mark in-progress, mark completed.
+
+Admin actions: view all bookings, assign a provider (moves status to Assigned).
+
+---
+
+## Development logs
+
+| Date | Topic | File |
+|------|-------|------|
+| 2026-11-30 | PROMPT 05 — Major System Expansion (45–50 % coverage) | [2026-11-30-ServiceHub-Development-Log.docx](Documentation/Development-Logs/2026-11-30-ServiceHub-Development-Log.docx) |
+
+Logs cover: completed features, files created/modified, database schema, repository pattern, session management, security decisions, test coverage, and coverage matrix.
+
+---
+
 ## Identity behaviour
 
 - Register and login use cookie authentication and anti-forgery tokens.

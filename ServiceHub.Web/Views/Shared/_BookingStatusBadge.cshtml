@@ -1,0 +1,13 @@
+@model string
+<span class="badge @BadgeClass(Model)">@ServiceHub.Web.Models.BookingStatuses.DisplayName(Model)</span>
+
+@functions {
+    private static string BadgeClass(string status) => status switch
+    {
+        "Completed" => "text-bg-success",
+        "Cancelled" or "Rejected" => "text-bg-secondary",
+        "InProgress" => "text-bg-info",
+        "Accepted" or "Assigned" => "text-bg-primary",
+        _ => "text-bg-warning"
+    };
+}

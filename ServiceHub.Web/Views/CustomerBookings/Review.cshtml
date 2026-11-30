@@ -1,0 +1,29 @@
+@model ServiceHub.Web.Models.ViewModels.BookingReviewPageViewModel
+@{
+    ViewData["Title"] = "Review booking";
+}
+
+<h1 class="h3">Review booking</h1>
+<div class="card shadow-sm border-0 mb-3">
+    <div class="card-body">
+        <h2 class="h5">@Model.Service.ServiceName</h2>
+        <p class="mb-1">@Model.Service.ProviderName · @Model.Service.Category</p>
+        <p class="mb-1">@Model.Form.BookingDate?.ToString("yyyy-MM-dd") at @Model.Form.PreferredTime?.ToString(@"hh\:mm")</p>
+        <p class="mb-1">@Model.Form.Address, @Model.Form.City</p>
+        @if (!string.IsNullOrWhiteSpace(Model.Form.Notes))
+        {
+            <p class="mb-1">Notes: @Model.Form.Notes</p>
+        }
+        <p class="mb-0"><strong>Price: $@Model.Service.Price.ToString("0.00")</strong></p>
+        <p class="small text-muted mb-0">This price is read from the database again when you confirm.</p>
+    </div>
+</div>
+<form id="confirm-booking-form" class="js-booking-action" asp-action="Confirm" method="post">
+    @Html.AntiForgeryToken()
+    <button type="submit" class="btn btn-primary" id="confirm-booking-button">Confirm booking</button>
+    <a asp-action="Create" class="btn btn-outline-secondary">Edit details</a>
+</form>
+
+@section Scripts {
+    <script src="~/js/booking-ajax.js" asp-append-version="true"></script>
+}

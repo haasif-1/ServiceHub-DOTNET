@@ -1,0 +1,42 @@
+@model ServiceHub.Web.Models.ViewModels.BookingDetailsViewModel
+@{
+    ViewData["Title"] = "Booking details";
+}
+
+<a asp-action="Index" class="text-decoration-none">&larr; My bookings</a>
+<article class="card shadow-sm border-0 mt-3">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between gap-3">
+            <h1 class="h3">@Model.ServiceName</h1>
+            <partial name="_BookingStatusBadge" model="Model.Status" />
+        </div>
+        <dl class="row mt-3">
+            <dt class="col-sm-4">Provider</dt>
+            <dd class="col-sm-8">@Model.ProviderName</dd>
+            <dt class="col-sm-4">When</dt>
+            <dd class="col-sm-8">@Model.BookingDate.ToString("yyyy-MM-dd") at @Model.PreferredTime.ToString(@"hh\:mm")</dd>
+            <dt class="col-sm-4">Address</dt>
+            <dd class="col-sm-8">@Model.CustomerAddress, @Model.City</dd>
+            <dt class="col-sm-4">Price snapshot</dt>
+            <dd class="col-sm-8">$@Model.PriceSnapshot.ToString("0.00")</dd>
+            <dt class="col-sm-4">Duration</dt>
+            <dd class="col-sm-8">@Model.EstimatedDurationMinutes minutes</dd>
+            @if (!string.IsNullOrWhiteSpace(Model.CustomerNotes))
+            {
+                <dt class="col-sm-4">Notes</dt>
+                <dd class="col-sm-8">@Model.CustomerNotes</dd>
+            }
+        </dl>
+        @if (BookingStatuses.CanCustomerCancel(Model.Status))
+        {
+            <form asp-action="Cancel" asp-route-id="@Model.Id" method="post" class="js-booking-action" data-success-url="@Url.Action("Details", new { id = Model.Id })">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-outline-danger">Cancel booking</button>
+            </form>
+        }
+    </div>
+</article>
+
+@section Scripts {
+    <script src="~/js/booking-ajax.js" asp-append-version="true"></script>
+}

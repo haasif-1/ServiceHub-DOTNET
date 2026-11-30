@@ -88,6 +88,7 @@ public sealed class ServiceProviderController : Controller
                 {
                     s.Id,
                     s.ServiceName,
+                    s.Category,
                     s.Description,
                     s.Price,
                     PriceFormatted = s.Price.ToString("F2"),
@@ -127,6 +128,7 @@ public sealed class ServiceProviderController : Controller
                 {
                     service.Id,
                     service.ServiceName,
+                    service.Category,
                     service.Description,
                     service.Price,
                     PriceFormatted = service.Price.ToString("F2"),
@@ -237,6 +239,7 @@ public sealed class ServiceProviderController : Controller
             return View("EditService", new ProviderServiceFormViewModel
             {
                 ServiceName = service.ServiceName,
+                Category = service.Category,
                 Description = service.Description,
                 Price = service.Price,
                 EstimatedDurationMinutes = service.EstimatedDurationMinutes,

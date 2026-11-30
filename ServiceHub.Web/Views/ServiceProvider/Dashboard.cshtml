@@ -7,6 +7,12 @@
 
 @Html.AntiForgeryToken()
 
+<div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="btn btn-outline-primary btn-sm" asp-controller="ProviderBookings" asp-action="Index">Assigned bookings</a>
+</div>
+@await Component.InvokeAsync("DashboardStatistics")
+@await Component.InvokeAsync("RecentBookings")
+
 <div class="row g-4 mb-4">
     <div class="col-12 col-md-4">
         <div class="card shadow-sm border-0 h-100">

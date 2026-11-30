@@ -10,6 +10,8 @@ public sealed class ProviderService
 
     public string ServiceName { get; set; } = string.Empty;
 
+    public string Category { get; set; } = ServiceCategories.General;
+
     public string? Description { get; set; }
 
     public decimal Price { get; set; }

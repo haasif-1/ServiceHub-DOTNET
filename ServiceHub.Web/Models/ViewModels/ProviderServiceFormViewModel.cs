@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using ServiceHub.Web.Models;
 
 namespace ServiceHub.Web.Models.ViewModels;
 
@@ -8,6 +9,11 @@ public sealed class ProviderServiceFormViewModel
     [StringLength(120, MinimumLength = 2)]
     [Display(Name = "Service name")]
     public string ServiceName { get; set; } = string.Empty;
+
+    [Required]
+    [KnownServiceCategory]
+    [Display(Name = "Category")]
+    public string Category { get; set; } = ServiceCategories.Cleaning;
 
     [StringLength(2000)]
     public string? Description { get; set; }

@@ -8,8 +8,11 @@
         <p class="text-uppercase text-primary fw-semibold mb-2">Admin dashboard</p>
         <h1 class="h2 mb-2">Welcome, @Model.FullName</h1>
         <p class="text-muted mb-4">Role: <strong>@Model.Role</strong></p>
-        <div class="alert alert-light border mb-0" role="status">
-            Dashboard functionality will be implemented in a later phase.
+        <div class="d-flex flex-wrap gap-2 mb-4">
+            <a class="btn btn-primary" asp-controller="AdminBookings" asp-action="Index">Bookings</a>
+            <a class="btn btn-outline-primary" asp-controller="AdminProviders" asp-action="Index">Providers</a>
         </div>
+        @await Component.InvokeAsync("DashboardStatistics")
+        @await Component.InvokeAsync("RecentBookings")
     </div>
 </section>

@@ -1,0 +1,15 @@
+@model ServiceHub.Web.Models.ViewModels.RoleSidebarViewModel
+
+<nav class="card shadow-sm border-0 mb-4" aria-label="Role navigation">
+    <div class="card-body">
+        <p class="text-uppercase text-muted fw-semibold small mb-2">@Model.Role</p>
+        <div class="list-group list-group-flush">
+            @foreach (var link in Model.Links)
+            {
+                <a class="list-group-item list-group-item-action px-0"
+                   asp-controller="@link.Controller"
+                   asp-action="@link.Action">@link.Text</a>
+            }
+        </div>
+    </div>
+</nav>

@@ -1,0 +1,63 @@
+@model ServiceHub.Web.Models.ViewModels.AdminProviderDetailsPageViewModel
+@{
+    ViewData["Title"] = Model.Provider.FullName;
+    var provider = Model.Provider;
+}
+
+<a asp-action="Index" class="text-decoration-none">&larr; All providers</a>
+<article class="card shadow-sm border-0 mt-3 mb-4">
+    <div class="card-body">
+        <h1 class="h3">@provider.FullName</h1>
+        <p class="mb-1">@provider.Email</p>
+        <p class="mb-1">@(string.IsNullOrWhiteSpace(provider.PhoneNumber) ? "No phone number" : provider.PhoneNumber)</p>
+        <p class="text-muted mb-0">Joined @provider.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd") · @(provider.IsLockedOut ? "Locked" : "Active") · @provider.ActiveServiceCount of @provider.TotalServiceCount services active</p>
+    </div>
+</article>
+
+<h2 class="h5">Offered services</h2>
+@if (Model.Services.Count == 0)
+{
+    <div class="alert alert-light border">This provider has not added a service.</div>
+}
+else
+{
+    <div class="table-responsive card shadow-sm border-0">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Service</th>
+                    <th>Price</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var service in Model.Services)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@service.ServiceName</div>
+                            <small class="text-muted">@service.Category</small>
+                        </td>
+                        <td>$@service.Price.ToString("0.00")</td>
+                        <td>@(service.IsActive ? "Active" : "Inactive")</td>
+                        <td class="text-end">
+                            <form asp-controller="AdminProviders" asp-action="SetAvailability" asp-route-id="@service.Id" method="post" class="js-booking-action">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="providerId" value="@provider.UserId" />
+                                <input type="hidden" name="isActive" value="@(service.IsActive ? "false" : "true")" />
+                                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                    @(service.IsActive ? "Deactivate" : "Activate")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/booking-ajax.js" asp-append-version="true"></script>
+}

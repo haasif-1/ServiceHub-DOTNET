@@ -1,0 +1,28 @@
+@model ServiceHub.Web.ViewComponents.ServiceCategoryListViewModel
+
+<div class="card shadow-sm border-0">
+    <div class="card-body">
+        <h2 class="h6">Categories</h2>
+        @if (!Model.IsAvailable)
+        {
+            <p class="text-muted small mb-0">Categories are unavailable right now.</p>
+        }
+        else if (Model.Categories.Count == 0)
+        {
+            <p class="text-muted small mb-0">No active categories yet.</p>
+        }
+        else
+        {
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var category in Model.Categories)
+                {
+                    var selected = string.Equals(category, Model.Selected, StringComparison.Ordinal);
+                    <a class="btn btn-sm @(selected ? "btn-primary" : "btn-outline-primary")"
+                       asp-controller="Services"
+                       asp-action="Index"
+                       asp-route-category="@category">@category</a>
+                }
+            </div>
+        }
+    </div>
+</div>

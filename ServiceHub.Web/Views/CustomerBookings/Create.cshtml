@@ -1,0 +1,54 @@
+@model ServiceHub.Web.Models.ViewModels.BookingFormViewModel
+@{
+    ViewData["Title"] = "Book a service";
+    var service = ViewData["Service"] as ServiceHub.Web.Models.ViewModels.ServiceCatalogItemViewModel;
+}
+
+<h1 class="h3">Book a service</h1>
+@if (service is not null)
+{
+    <div class="alert alert-light border">
+        <strong>@service.ServiceName</strong> by @service.ProviderName
+        <span class="d-block">Current price: $@service.Price.ToString("0.00") · @service.EstimatedDurationMinutes min</span>
+        <span class="small text-muted">The price is confirmed from the database when you submit. It is not taken from this page.</span>
+    </div>
+}
+
+<form asp-action="SaveDraft" method="post" class="card shadow-sm border-0">
+    <div class="card-body">
+        <div asp-validation-summary="ModelOnly" class="text-danger" role="alert"></div>
+        <input type="hidden" asp-for="ServiceId" />
+        <div class="row">
+            <div class="col-md-6 mb-3">
+                <label asp-for="BookingDate" class="form-label"></label>
+                <input asp-for="BookingDate" class="form-control" type="date" min="@DateTime.UtcNow.ToString("yyyy-MM-dd")" max="@DateTime.UtcNow.AddDays(180).ToString("yyyy-MM-dd")" />
+                <span asp-validation-for="BookingDate" class="text-danger"></span>
+            </div>
+            <div class="col-md-6 mb-3">
+                <label asp-for="PreferredTime" class="form-label"></label>
+                <input asp-for="PreferredTime" class="form-control" type="time" />
+                <span asp-validation-for="PreferredTime" class="text-danger"></span>
+            </div>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Address" class="form-label"></label>
+            <input asp-for="Address" class="form-control" maxlength="300" />
+            <span asp-validation-for="Address" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="City" class="form-label"></label>
+            <input asp-for="City" class="form-control" maxlength="80" />
+            <span asp-validation-for="City" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Notes" class="form-label"></label>
+            <textarea asp-for="Notes" class="form-control" rows="3" maxlength="1000"></textarea>
+            <span asp-validation-for="Notes" class="text-danger"></span>
+        </div>
+        <button type="submit" class="btn btn-primary">Review booking</button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

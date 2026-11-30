@@ -1,0 +1,8 @@
+@model ServiceHub.Web.Models.ViewModels.BookingListPageViewModel
+@{
+    ViewData["Title"] = "All bookings";
+}
+
+<h1 class="h3">All bookings</h1>
+<p class="text-muted">Search, review, and assign pending bookings.</p>
+<partial name="_BookingList" model="Model" />
