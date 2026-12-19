@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Caching.Memory;
 using ServiceHub.Web.Data;
 using ServiceHub.Web.Data.Repositories;
 using ServiceHub.Web.Data.Repositories.Interfaces;
@@ -29,7 +30,8 @@ public class GenericRepositoryPatternTests
 
         var connectionFactory = new MySqlConnectionFactory(config);
         var repository = new ProviderServiceRepository(connectionFactory);
-        var service = new ProviderServicesService(repository);
+        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
+        var service = new ProviderServicesService(repository, new ServiceCache(memoryCache));
 
         Assert.NotNull(repository);
         Assert.NotNull(service);

@@ -13,6 +13,10 @@ public interface IBookingRepository : IRepository<Booking, long>
         long id,
         CancellationToken cancellationToken = default);
 
+    Task<BookingOwnership?> GetOwnershipAsync(
+        long id,
+        CancellationToken cancellationToken = default);
+
     Task<BookingListPageViewModel> GetCustomerBookingsAsync(
         string customerUserId,
         BookingListQuery query,
@@ -65,6 +69,15 @@ public interface IBookingRepository : IRepository<Booking, long>
         CancellationToken cancellationToken = default);
 }
 
+public sealed class BookingOwnership
+{
+    public string CustomerUserId { get; init; } = string.Empty;
+
+    public string ProviderUserId { get; init; } = string.Empty;
+
+    public string Status { get; init; } = string.Empty;
+}
+
 public sealed class NewBookingRequest
 {
     public string CustomerUserId { get; init; } = string.Empty;
@@ -99,9 +112,14 @@ public sealed class BookingCreateOutcome
 
     public string? ErrorCode { get; init; }
 
+    public string CustomerUserId { get; init; } = string.Empty;
+
+    public string ProviderUserId { get; init; } = string.Empty;
+
     public bool Succeeded => ErrorCode is null && BookingId > 0;
 
-    public static BookingCreateOutcome Success(long id) => new() { BookingId = id };
+    public static BookingCreateOutcome Success(long id, string customerUserId, string providerUserId) =>
+        new() { BookingId = id, CustomerUserId = customerUserId, ProviderUserId = providerUserId };
 
     public static BookingCreateOutcome Fail(string errorCode) => new() { ErrorCode = errorCode };
 }
@@ -112,7 +130,12 @@ public sealed class StatusUpdateOutcome
 
     public string Code { get; init; } = string.Empty;
 
-    public static StatusUpdateOutcome Success() => new() { Succeeded = true, Code = "ok" };
+    public string CustomerUserId { get; init; } = string.Empty;
+
+    public string ProviderUserId { get; init; } = string.Empty;
+
+    public static StatusUpdateOutcome Success(string customerUserId, string providerUserId) =>
+        new() { Succeeded = true, Code = "ok", CustomerUserId = customerUserId, ProviderUserId = providerUserId };
 
     public static StatusUpdateOutcome Fail(string code) => new() { Succeeded = false, Code = code };
 }

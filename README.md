@@ -76,6 +76,7 @@ Admin actions: view all bookings, assign a provider (moves status to Assigned).
 | Date | Topic | File |
 |------|-------|------|
 | 2026-11-30 | PROMPT 05 — Major System Expansion (45–50 % coverage) | [2026-11-30-ServiceHub-Development-Log.docx](Documentation/Development-Logs/2026-11-30-ServiceHub-Development-Log.docx) |
+| 2026-12-19 | PROMPT 06 — SignalR, caching, test expansion, and 75% coverage audit | [2026-12-19-ServiceHub-Development-Log.docx](Documentation/Development-Logs/2026-12-19-ServiceHub-Development-Log.docx) |
 
 Logs cover: completed features, files created/modified, database schema, repository pattern, session management, security decisions, test coverage, and coverage matrix.
 

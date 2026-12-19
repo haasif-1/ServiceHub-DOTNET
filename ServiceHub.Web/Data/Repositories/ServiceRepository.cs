@@ -1,6 +1,7 @@
 using Dapper;
 using ServiceHub.Web.Data.Repositories.Interfaces;
 using ServiceHub.Web.Models.ViewModels;
+using ServiceHub.Web.Services;
 
 namespace ServiceHub.Web.Data.Repositories;
 
@@ -22,15 +23,25 @@ public sealed class ServiceRepository : IServiceRepository
         """;
 
     private readonly IMySqlConnectionFactory _connectionFactory;
+    private readonly ServiceCache _cache;
 
-    public ServiceRepository(IMySqlConnectionFactory connectionFactory)
+    public ServiceRepository(IMySqlConnectionFactory connectionFactory, ServiceCache cache)
     {
         _connectionFactory = connectionFactory;
+        _cache = cache;
     }
 
-    public async Task<ServiceCatalogPageViewModel> SearchServicesAsync(
+    public Task<ServiceCatalogPageViewModel> SearchServicesAsync(
         ServiceSearchCriteria criteria,
         CancellationToken cancellationToken = default)
+    {
+        var key = $"{ServiceCache.PublicCatalogPrefix}{_cache.CatalogVersion}:{criteria.Page}:{criteria.PageSize}:{criteria.ActiveOnly}:{criteria.Category}:{criteria.Search}";
+        return _cache.GetOrCreateAsync(key, () => SearchServicesUncachedAsync(criteria, cancellationToken), TimeSpan.FromMinutes(5));
+    }
+
+    private async Task<ServiceCatalogPageViewModel> SearchServicesUncachedAsync(
+        ServiceSearchCriteria criteria,
+        CancellationToken cancellationToken)
     {
         var page = QueryText.Page(criteria.Page);
         var pageSize = QueryText.PageSize(criteria.PageSize, 9);
@@ -92,9 +103,17 @@ public sealed class ServiceRepository : IServiceRepository
         };
     }
 
-    public async Task<ServiceCatalogItemViewModel?> GetServiceDetailsAsync(
+    public Task<ServiceCatalogItemViewModel?> GetServiceDetailsAsync(
         long id,
         CancellationToken cancellationToken = default)
+    {
+        var key = $"{ServiceCache.ServiceDetailsPrefix}{id}:{_cache.CatalogVersion}";
+        return _cache.GetOrCreateAsync(key, () => GetServiceDetailsUncachedAsync(id, cancellationToken), TimeSpan.FromMinutes(10));
+    }
+
+    private async Task<ServiceCatalogItemViewModel?> GetServiceDetailsUncachedAsync(
+        long id,
+        CancellationToken cancellationToken)
     {
         var sql = $"""
             SELECT ps.Id, ps.ServiceName, ps.Description, ps.Category, ps.Price,
@@ -160,9 +179,15 @@ public sealed class ServiceRepository : IServiceRepository
     public async Task<IReadOnlyList<string>> GetActiveCategoriesAsync(
         CancellationToken cancellationToken = default)
     {
-        await using var connection = _connectionFactory.CreateConnection();
-        await connection.OpenAsync(cancellationToken);
-        return await GetActiveCategoriesAsync(connection, cancellationToken);
+        return await _cache.GetOrCreateAsync(
+            $"{ServiceCache.ActiveCategories}:{_cache.CatalogVersion}",
+            async () =>
+            {
+                await using var connection = _connectionFactory.CreateConnection();
+                await connection.OpenAsync(cancellationToken);
+                return await GetActiveCategoriesAsync(connection, cancellationToken);
+            },
+            TimeSpan.FromMinutes(10));
     }
 
     public async Task<int> CountActiveAsync(CancellationToken cancellationToken = default)

@@ -215,7 +215,7 @@ public sealed class BookingRepository : DapperGenericRepository<Booking, long>, 
                     transaction,
                     cancellationToken: cancellationToken));
 
-            return BookingCreateOutcome.Success(id);
+            return BookingCreateOutcome.Success(id, request.CustomerUserId, service.ProviderUserId);
         }, cancellationToken);
     }
 
@@ -224,6 +224,23 @@ public sealed class BookingRepository : DapperGenericRepository<Booking, long>, 
         CancellationToken cancellationToken = default)
     {
         return GetDetailsAsync("b.Id = @Id", new { Id = id }, cancellationToken);
+    }
+
+    public async Task<BookingOwnership?> GetOwnershipAsync(
+        long id,
+        CancellationToken cancellationToken = default)
+    {
+        const string sql = """
+            SELECT CustomerUserId, ProviderUserId, Status
+            FROM Bookings
+            WHERE Id = @Id
+            LIMIT 1;
+            """;
+
+        await using var connection = ConnectionFactory.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<BookingOwnership>(
+            new CommandDefinition(sql, new { Id = id }, cancellationToken: cancellationToken));
     }
 
     public Task<BookingDetailsViewModel?> GetCustomerBookingAsync(
@@ -286,14 +303,14 @@ public sealed class BookingRepository : DapperGenericRepository<Booking, long>, 
         return ExecuteInTransactionAsync(async (connection, transaction) =>
         {
             const string currentSql = """
-                SELECT Status
+                SELECT Status, CustomerUserId, ProviderUserId
                 FROM Bookings
                 WHERE Id = @Id AND ProviderUserId = @ProviderUserId
                 LIMIT 1
                 FOR UPDATE;
                 """;
 
-            var current = await connection.QuerySingleOrDefaultAsync<string>(
+            var current = await connection.QuerySingleOrDefaultAsync<BookingStatusRow>(
                 new CommandDefinition(
                     currentSql,
                     new { Id = id, ProviderUserId = providerUserId },
@@ -305,7 +322,7 @@ public sealed class BookingRepository : DapperGenericRepository<Booking, long>, 
                 return StatusUpdateOutcome.Fail("not_found");
             }
 
-            if (!BookingStatuses.CanProviderSet(current, newStatus))
+            if (!BookingStatuses.CanProviderSet(current.Status, newStatus))
             {
                 return StatusUpdateOutcome.Fail("invalid_transition");
             }
@@ -327,13 +344,13 @@ public sealed class BookingRepository : DapperGenericRepository<Booking, long>, 
                         Id = id,
                         ProviderUserId = providerUserId,
                         NewStatus = newStatus,
-                        CurrentStatus = current
+                        CurrentStatus = current.Status
                     },
                     transaction,
                     cancellationToken: cancellationToken));
 
             return affected == 1
-                ? StatusUpdateOutcome.Success()
+                ? StatusUpdateOutcome.Success(current.CustomerUserId, current.ProviderUserId)
                 : StatusUpdateOutcome.Fail("conflict");
         }, cancellationToken);
     }
@@ -346,14 +363,14 @@ public sealed class BookingRepository : DapperGenericRepository<Booking, long>, 
         return ExecuteInTransactionAsync(async (connection, transaction) =>
         {
             const string currentSql = """
-                SELECT Status
+                SELECT Status, CustomerUserId, ProviderUserId
                 FROM Bookings
                 WHERE Id = @Id AND CustomerUserId = @CustomerUserId
                 LIMIT 1
                 FOR UPDATE;
                 """;
 
-            var current = await connection.QuerySingleOrDefaultAsync<string>(
+            var current = await connection.QuerySingleOrDefaultAsync<BookingStatusRow>(
                 new CommandDefinition(
                     currentSql,
                     new { Id = id, CustomerUserId = customerUserId },
@@ -365,7 +382,7 @@ public sealed class BookingRepository : DapperGenericRepository<Booking, long>, 
                 return StatusUpdateOutcome.Fail("not_found");
             }
 
-            if (!BookingStatuses.CanCustomerCancel(current))
+            if (!BookingStatuses.CanCustomerCancel(current.Status))
             {
                 return StatusUpdateOutcome.Fail("invalid_transition");
             }
@@ -382,12 +399,12 @@ public sealed class BookingRepository : DapperGenericRepository<Booking, long>, 
             var affected = await connection.ExecuteAsync(
                 new CommandDefinition(
                     updateSql,
-                    new { Id = id, CustomerUserId = customerUserId, CurrentStatus = current },
+                    new { Id = id, CustomerUserId = customerUserId, CurrentStatus = current.Status },
                     transaction,
                     cancellationToken: cancellationToken));
 
             return affected == 1
-                ? StatusUpdateOutcome.Success()
+                ? StatusUpdateOutcome.Success(current.CustomerUserId, current.ProviderUserId)
                 : StatusUpdateOutcome.Fail("conflict");
         }, cancellationToken);
     }
@@ -602,5 +619,14 @@ public sealed class BookingRepository : DapperGenericRepository<Booking, long>, 
         public string ProviderUserId { get; set; } = string.Empty;
 
         public decimal Price { get; set; }
+    }
+
+    private sealed class BookingStatusRow
+    {
+        public string Status { get; set; } = string.Empty;
+
+        public string CustomerUserId { get; set; } = string.Empty;
+
+        public string ProviderUserId { get; set; } = string.Empty;
     }
 }

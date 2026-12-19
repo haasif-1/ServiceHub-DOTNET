@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Extensions.Caching.Memory;
 using ServiceHub.Web.Data.Repositories.Interfaces;
 using ServiceHub.Web.Models;
 using ServiceHub.Web.Models.ViewModels;
@@ -11,10 +12,17 @@ namespace ServiceHub.Web.Services;
 public sealed class BookingService
 {
     private readonly IBookingRepository _bookings;
+    private readonly BookingRealtimeNotifier _notifier;
+    private readonly IMemoryCache _cache;
 
-    public BookingService(IBookingRepository bookings)
+    public BookingService(
+        IBookingRepository bookings,
+        BookingRealtimeNotifier notifier,
+        IMemoryCache cache)
     {
         _bookings = bookings;
+        _notifier = notifier;
+        _cache = cache;
     }
 
     public static BookingDraft ToDraft(BookingFormViewModel model)
@@ -89,6 +97,12 @@ public sealed class BookingService
         }
 
         BookingSessionStore.Clear(session);
+        await _notifier.NotifyAsync(
+            outcome.CustomerUserId,
+            outcome.ProviderUserId,
+            new BookingRealtimeEvent(outcome.BookingId, BookingStatuses.Pending, "BookingCreated"),
+            cancellationToken);
+        InvalidateDashboardStatistics();
         return BookingResult.Success("Your booking was submitted and is pending.", outcome.BookingId);
     }
 
@@ -98,7 +112,17 @@ public sealed class BookingService
         CancellationToken cancellationToken = default)
     {
         var outcome = await _bookings.CancelForCustomerAsync(bookingId, customerUserId, cancellationToken);
-        return MapStatusOutcome(outcome, "The booking was cancelled.");
+        var result = MapStatusOutcome(outcome, "The booking was cancelled.");
+        if (outcome.Succeeded)
+        {
+            await _notifier.NotifyAsync(
+                outcome.CustomerUserId,
+                outcome.ProviderUserId,
+                new BookingRealtimeEvent(bookingId, BookingStatuses.Cancelled, "BookingStatusChanged"),
+                cancellationToken);
+            InvalidateDashboardStatistics();
+        }
+        return result;
     }
 
     public async Task<BookingResult> UpdateProviderStatusAsync(
@@ -112,8 +136,19 @@ public sealed class BookingService
             providerUserId,
             newStatus,
             cancellationToken);
-        return MapStatusOutcome(outcome, "The booking status was updated.");
+        var result = MapStatusOutcome(outcome, "The booking status was updated.");
+        if (outcome.Succeeded)
+        {
+            await _notifier.NotifyAsync(
+                outcome.CustomerUserId,
+                outcome.ProviderUserId,
+                new BookingRealtimeEvent(bookingId, newStatus, "BookingStatusChanged"),
+                cancellationToken);
+            InvalidateDashboardStatistics();
+        }
+        return result;
     }
+
 
     public async Task<BookingResult> AssignProviderAsync(
         long bookingId,
@@ -142,7 +177,22 @@ public sealed class BookingService
             return BookingResult.Fail("Choose an active service provider. The booking may also have changed.");
         }
 
+        var ownership = await _bookings.GetOwnershipAsync(bookingId, cancellationToken);
+        if (ownership is not null)
+        {
+            await _notifier.NotifyAsync(
+                ownership.CustomerUserId,
+                ownership.ProviderUserId,
+                new BookingRealtimeEvent(bookingId, BookingStatuses.Assigned, "ProviderAssigned"),
+                cancellationToken);
+        }
+        InvalidateDashboardStatistics();
         return BookingResult.Success("The booking was assigned.");
+    }
+
+    private void InvalidateDashboardStatistics()
+    {
+        _cache.Remove("servicehub:dashboard:version");
     }
 
     private static BookingResult MapStatusOutcome(StatusUpdateOutcome outcome, string successMessage)

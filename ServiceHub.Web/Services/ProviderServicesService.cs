@@ -9,10 +9,12 @@ namespace ServiceHub.Web.Services;
 public sealed class ProviderServicesService
 {
     private readonly IProviderServiceRepository _repository;
+    private readonly ServiceCache _cache;
 
-    public ProviderServicesService(IProviderServiceRepository repository)
+    public ProviderServicesService(IProviderServiceRepository repository, ServiceCache cache)
     {
         _repository = repository;
+        _cache = cache;
     }
 
     public Task<IReadOnlyList<ProviderServiceViewModel>> GetForProviderAsync(
@@ -30,28 +32,40 @@ public sealed class ProviderServicesService
         return _repository.GetByIdForProviderAsync(id, providerUserId, cancellationToken);
     }
 
-    public Task<long> CreateAsync(
+    public async Task<long> CreateAsync(
         string providerUserId,
         ProviderServiceFormViewModel model,
         CancellationToken cancellationToken = default)
     {
-        return _repository.CreateForProviderAsync(providerUserId, model, cancellationToken);
+        var id = await _repository.CreateForProviderAsync(providerUserId, model, cancellationToken);
+        _cache.InvalidatePublicCatalog();
+        return id;
     }
 
-    public Task<bool> UpdateForProviderAsync(
+    public async Task<bool> UpdateForProviderAsync(
         long id,
         string providerUserId,
         ProviderServiceFormViewModel model,
         CancellationToken cancellationToken = default)
     {
-        return _repository.UpdateForProviderAsync(id, providerUserId, model, cancellationToken);
+        var updated = await _repository.UpdateForProviderAsync(id, providerUserId, model, cancellationToken);
+        if (updated)
+        {
+            _cache.InvalidateService(id);
+        }
+        return updated;
     }
 
-    public Task<bool> DeleteForProviderAsync(
+    public async Task<bool> DeleteForProviderAsync(
         long id,
         string providerUserId,
         CancellationToken cancellationToken = default)
     {
-        return _repository.DeleteForProviderAsync(id, providerUserId, cancellationToken);
+        var deleted = await _repository.DeleteForProviderAsync(id, providerUserId, cancellationToken);
+        if (deleted)
+        {
+            _cache.InvalidateService(id);
+        }
+        return deleted;
     }
 }

@@ -8,7 +8,9 @@ using ServiceHub.Web.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
+builder.Services.AddMemoryCache();
 builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSignalR();
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(30);
@@ -26,6 +28,8 @@ builder.Services.AddScoped<IBookingRepository, BookingRepository>();
 builder.Services.AddScoped<IProviderRepository, ProviderRepository>();
 builder.Services.AddScoped<ProviderServicesService>();
 builder.Services.AddScoped<BookingService>();
+builder.Services.AddScoped<BookingRealtimeNotifier>();
+builder.Services.AddScoped<ServiceCache>();
 
 var app = builder.Build();
 
@@ -42,6 +46,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+app.MapHub<ServiceHub.Web.Hubs.BookingHub>("/hubs/bookings");
 
 app.MapControllerRoute(
     name: "default",
