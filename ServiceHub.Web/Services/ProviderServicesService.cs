@@ -10,11 +10,16 @@ public sealed class ProviderServicesService
 {
     private readonly IProviderServiceRepository _repository;
     private readonly ServiceCache _cache;
+    private readonly RedisCacheService? _redisCache;
 
-    public ProviderServicesService(IProviderServiceRepository repository, ServiceCache cache)
+    public ProviderServicesService(
+        IProviderServiceRepository repository,
+        ServiceCache cache,
+        RedisCacheService? redisCache = null)
     {
         _repository = repository;
         _cache = cache;
+        _redisCache = redisCache;
     }
 
     public Task<IReadOnlyList<ProviderServiceViewModel>> GetForProviderAsync(
@@ -39,6 +44,11 @@ public sealed class ProviderServicesService
     {
         var id = await _repository.CreateForProviderAsync(providerUserId, model, cancellationToken);
         _cache.InvalidatePublicCatalog();
+        if (_redisCache is not null)
+            if (_redisCache is not null)
+            {
+                await _redisCache.RemoveAsync("servicehub:redis:catalog-version", cancellationToken);
+            }
         return id;
     }
 
@@ -52,6 +62,10 @@ public sealed class ProviderServicesService
         if (updated)
         {
             _cache.InvalidateService(id);
+            if (_redisCache is not null)
+            {
+                await _redisCache.RemoveAsync("servicehub:redis:catalog-version", cancellationToken);
+            }
         }
         return updated;
     }
@@ -65,6 +79,10 @@ public sealed class ProviderServicesService
         if (deleted)
         {
             _cache.InvalidateService(id);
+            if (_redisCache is not null)
+            {
+                await _redisCache.RemoveAsync("servicehub:redis:catalog-version", cancellationToken);
+            }
         }
         return deleted;
     }

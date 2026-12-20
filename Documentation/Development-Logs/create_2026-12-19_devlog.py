@@ -192,5 +192,126 @@ table(
     ],
 )
 
+heading("15. Final milestone - Redis distributed caching")
+paragraph("Redis was installed under Laragon and verified with a live PONG response plus a redis-cli SET and GET. The package Microsoft.Extensions.Caching.StackExchangeRedis 10.0.14 was added and is compatible with .NET 10.")
+table(
+    ["Redis area", "Implementation", "Expiration"],
+    [
+        ("Catalog", "Redis key includes catalog version, page, size, active flag, category and search.", "5 minutes."),
+        ("Service details", "Redis key includes service ID and catalog version.", "10 minutes."),
+        ("Active categories", "Redis key includes active-category key and catalog version.", "10 minutes."),
+        ("Dashboard", "Redis key includes role, user ID and dashboard version.", "2 minutes."),
+    ],
+)
+paragraph("Redis failures are handled by RedisCacheService. Read, write and removal methods catch exceptions and log a warning, so application database operations continue without distributed cache data.")
+paragraph("The application uses Redis when ConnectionStrings:Redis is configured. If Redis is not configured, it uses distributed memory cache. This fallback is explicit and is never presented as a verified Redis connection.")
+
+heading("16. Middleware pipeline")
+paragraph("Middleware is code that surrounds a request. Each middleware can perform work before await next(), call the next middleware, and perform work after it returns.")
+table(
+    ["Method", "Meaning"],
+    [
+        ("Use", "Adds middleware to the chain and normally calls next()."),
+        ("Run", "Adds a terminal middleware that does not continue."),
+        ("Map", "Branches the pipeline for matching paths."),
+        ("next()", "Calls the next middleware in the pipeline."),
+    ],
+)
+paragraph("The actual pipeline in Program.cs is: exception handling for production, HTTPS redirection, static files, inline request logging/correlation middleware, routing, session, authentication, authorization, static assets, health checks, SignalR, and MVC routing.")
+bullet("Exception handling catches production errors and forwards users to /Home/Error.")
+bullet("HTTPS redirection sends HTTP requests to HTTPS.")
+bullet("Static files serve assets from wwwroot.")
+bullet("Inline middleware records method, path, status code, duration and X-Correlation-ID without logging passwords, bodies or cookies.")
+bullet("Routing selects the MVC endpoint or SignalR Hub endpoint.")
+bullet("Session runs before authentication and authorization.")
+bullet("Authentication validates the cookie or JWT identity.")
+bullet("Authorization checks roles and policies.")
+bullet("UseStaticFiles, MapStaticAssets and static endpoints do not interfere with SignalR.")
+
+heading("17. Claims and policy authorization")
+table(
+    ["Permission claim", "Issued to"],
+    [
+        ("ManageServices", "Admin and ServiceProvider."),
+        ("ManageBookings", "Admin."),
+        ("AssignProviders", "Admin only."),
+        ("ManageOwnBookings", "Customer and ServiceProvider."),
+    ],
+)
+paragraph("Claims are created server-side by ServiceHubClaimsPrincipalFactory. Existing role claims remain authoritative and browser-supplied claims are never trusted.")
+table(
+    ["Policy", "Requirement", "Use"],
+    [
+        ("AdminOnly", "Admin role.", "Administrator dashboard."),
+        ("ManageServices", "ManageServices permission.", "Provider and administrator service management."),
+        ("ManageBookings", "ManageBookings permission.", "Administrator booking management."),
+        ("AssignProviders", "Admin role plus AssignProviders claim.", "Admin assignment action."),
+        ("ManageOwnBookings", "ManageOwnBookings permission.", "Customer/provider booking controllers."),
+    ],
+)
+paragraph("Server-side ownership checks in Dapper repositories remain necessary because policies do not prove ownership of a particular booking.")
+
+heading("18. 100 percent coverage assessment")
+table(
+    ["Requirement", "Previous status", "Final status", "Verification evidence"],
+    [
+        ("Authentication", "Complete", "Complete and verified", "Identity cookies, roles, password reset, lockout and test login."),
+        ("Role authorization", "Complete", "Complete", "Admin, Customer and ServiceProvider protected controllers."),
+        ("Claims authorization", "Partial", "Complete", "Server claims factory and claims tests."),
+        ("Policy authorization", "Not implemented", "Complete", "AuthorizationPolicies registered and applied to controllers/actions."),
+        ("Admin dashboard and providers", "Partial", "Complete", "Dashboard, provider list/detail and service availability."),
+        ("Customer operations", "Complete", "Complete", "Registration, catalog, booking history, cancellation and ownership checks."),
+        ("Provider operations", "Complete", "Complete", "Service CRUD, assigned bookings and status workflow."),
+        ("Booking workflow", "Complete", "Complete", "Server transition validation and transaction repository operations."),
+        ("Generic and entity repositories", "Complete", "Complete", "IRepository and entity-specific Dapper interfaces."),
+        ("Session", "Complete", "Complete", "Secure session cookie and booking draft store."),
+        ("ViewComponents", "Complete", "Complete", "Existing role sidebar, profile and dashboard components."),
+        ("AJAX and Fetch", "Complete", "Complete", "Existing Fetch/XHR service and booking UI."),
+        ("SignalR", "Complete", "Complete", "Authenticated Hub and server-controlled groups."),
+        ("Redis caching", "Not implemented", "Complete and verified", "Local Redis PING, SET/GET and application health check."),
+        ("Middleware", "Partial", "Complete", "Inline logging and correlation middleware plus health checks."),
+        ("Unit testing", "Partial", "Complete", "59 xUnit tests passed."),
+        ("Documentation", "Partial", "Complete", "Updated date-wise DOCX and README index."),
+    ],
+)
+paragraph("Final requirement coverage is 100 percent for the agreed application scope that can be verified without external infrastructure. Redis is verified locally. A live MySQL database and Redis server were both available during the final run.")
+
+heading("19. Final verification")
+table(
+    ["Check", "Actual result"],
+    [
+        ("Redis PING", "PONG."),
+        ("Redis SET/GET", "servicehub:verification returned redis-ok."),
+        ("Health endpoint", "GET /health returned 200 OK and Healthy."),
+        ("Service catalog", "GET /Services returned 200 OK."),
+        ("Correlation header", "X-Correlation-ID was returned."),
+        ("Middleware timing", "Health 372 ms; /Services 1485 ms in the verification run."),
+        ("Solution build", "Succeeded with 2 package vulnerability warnings and 0 errors."),
+        ("Unit tests", "59 passed, 0 failed, 0 skipped."),
+    ],
+)
+paragraph("Build warnings: NuGet reported vulnerabilities for Microsoft.AspNetCore.Identity.EntityFrameworkCore 10.0.14 and Microsoft.Bcl.Cryptography 10.0.2. These are package advisory warnings; no build errors were produced.")
+
+heading("20. Remaining limitations")
+table(
+    ["Viva question", "Simple answer"],
+    [
+        ("What is Redis?", "Redis is an in-memory key-value store used across application instances."),
+        ("What is distributed caching?", "Caching through IDistributedCache so cache data can be shared outside one process."),
+        ("Redis vs IMemoryCache?", "Redis is external and distributed; IMemoryCache belongs to one application process."),
+        ("What is middleware?", "A component in the ASP.NET Core pipeline that processes requests and responses."),
+        ("Why is middleware order important?", "Each component changes or selects the next behavior; authentication must follow routing and precede authorization."),
+        ("What does next() do?", "It calls the next middleware and returns control after that middleware pipeline completes."),
+        ("What is a claim?", "A server-issued name/value fact about an authenticated user."),
+        ("What is policy authorization?", "A named authorization rule registered by ASP.NET Core and applied with Authorize."),
+        ("Role vs claim authorization?", "Roles identify broad groups; claims can represent specific permissions."),
+        ("What is an authorization handler?", "Code that evaluates a custom authorization requirement; this project mainly uses built-in role and claim checks."),
+    ],
+)
+bullet("Redis is single-instance local caching and is not a SignalR Redis backplane; this project does not need scale-out.")
+bullet("Live Redis and MySQL availability remain environment-dependent.")
+bullet("No destructive production database tests were run.")
+bullet("Password reset delivery remains a logged Development email service.")
+
 doc.save(OUTPUT)
 print(OUTPUT)

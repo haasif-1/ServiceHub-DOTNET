@@ -24,19 +24,36 @@ public sealed class ServiceRepository : IServiceRepository
 
     private readonly IMySqlConnectionFactory _connectionFactory;
     private readonly ServiceCache _cache;
+    private readonly RedisCacheService _redisCache;
 
-    public ServiceRepository(IMySqlConnectionFactory connectionFactory, ServiceCache cache)
+    public ServiceRepository(
+        IMySqlConnectionFactory connectionFactory,
+        ServiceCache cache,
+        RedisCacheService redisCache)
     {
         _connectionFactory = connectionFactory;
         _cache = cache;
+        _redisCache = redisCache;
     }
 
-    public Task<ServiceCatalogPageViewModel> SearchServicesAsync(
+    public async Task<ServiceCatalogPageViewModel> SearchServicesAsync(
         ServiceSearchCriteria criteria,
         CancellationToken cancellationToken = default)
     {
-        var key = $"{ServiceCache.PublicCatalogPrefix}{_cache.CatalogVersion}:{criteria.Page}:{criteria.PageSize}:{criteria.ActiveOnly}:{criteria.Category}:{criteria.Search}";
-        return _cache.GetOrCreateAsync(key, () => SearchServicesUncachedAsync(criteria, cancellationToken), TimeSpan.FromMinutes(5));
+        var version = await _redisCache.GetVersionAsync("servicehub:redis:catalog-version", cancellationToken);
+        var key = $"{ServiceCache.PublicCatalogPrefix}{version}:{criteria.Page}:{criteria.PageSize}:{criteria.ActiveOnly}:{criteria.Category}:{criteria.Search}";
+        var cached = await _redisCache.GetAsync<ServiceCatalogPageViewModel>(key, cancellationToken);
+        if (cached is not null)
+        {
+            return cached;
+        }
+
+        var result = await _cache.GetOrCreateAsync(
+            key,
+            () => SearchServicesUncachedAsync(criteria, cancellationToken),
+            TimeSpan.FromMinutes(5));
+        await _redisCache.SetAsync(key, result, TimeSpan.FromMinutes(5), cancellationToken);
+        return result;
     }
 
     private async Task<ServiceCatalogPageViewModel> SearchServicesUncachedAsync(
@@ -103,12 +120,27 @@ public sealed class ServiceRepository : IServiceRepository
         };
     }
 
-    public Task<ServiceCatalogItemViewModel?> GetServiceDetailsAsync(
+    public async Task<ServiceCatalogItemViewModel?> GetServiceDetailsAsync(
         long id,
         CancellationToken cancellationToken = default)
     {
-        var key = $"{ServiceCache.ServiceDetailsPrefix}{id}:{_cache.CatalogVersion}";
-        return _cache.GetOrCreateAsync(key, () => GetServiceDetailsUncachedAsync(id, cancellationToken), TimeSpan.FromMinutes(10));
+        var version = await _redisCache.GetVersionAsync("servicehub:redis:catalog-version", cancellationToken);
+        var key = $"{ServiceCache.ServiceDetailsPrefix}{id}:{version}";
+        var cached = await _redisCache.GetAsync<ServiceCatalogItemViewModel>(key, cancellationToken);
+        if (cached is not null)
+        {
+            return cached;
+        }
+
+        var result = await _cache.GetOrCreateAsync(
+            key,
+            () => GetServiceDetailsUncachedAsync(id, cancellationToken),
+            TimeSpan.FromMinutes(10));
+        if (result is not null)
+        {
+            await _redisCache.SetAsync(key, result, TimeSpan.FromMinutes(10), cancellationToken);
+        }
+        return result;
     }
 
     private async Task<ServiceCatalogItemViewModel?> GetServiceDetailsUncachedAsync(
@@ -179,15 +211,19 @@ public sealed class ServiceRepository : IServiceRepository
     public async Task<IReadOnlyList<string>> GetActiveCategoriesAsync(
         CancellationToken cancellationToken = default)
     {
-        return await _cache.GetOrCreateAsync(
-            $"{ServiceCache.ActiveCategories}:{_cache.CatalogVersion}",
-            async () =>
-            {
-                await using var connection = _connectionFactory.CreateConnection();
-                await connection.OpenAsync(cancellationToken);
-                return await GetActiveCategoriesAsync(connection, cancellationToken);
-            },
-            TimeSpan.FromMinutes(10));
+        var version = await _redisCache.GetVersionAsync("servicehub:redis:catalog-version", cancellationToken);
+        var key = $"{ServiceCache.ActiveCategories}:{version}";
+        var cached = await _redisCache.GetAsync<IReadOnlyList<string>>(key, cancellationToken);
+        if (cached is not null)
+        {
+            return cached;
+        }
+
+        await using var connection = _connectionFactory.CreateConnection();
+        await connection.OpenAsync(cancellationToken);
+        var result = await GetActiveCategoriesAsync(connection, cancellationToken);
+        await _redisCache.SetAsync(key, result, TimeSpan.FromMinutes(10), cancellationToken);
+        return result;
     }
 
     public async Task<int> CountActiveAsync(CancellationToken cancellationToken = default)
@@ -221,6 +257,11 @@ public sealed class ServiceRepository : IServiceRepository
         await connection.OpenAsync(cancellationToken);
         var affected = await connection.ExecuteAsync(
             new CommandDefinition(sql, new { Id = id, IsActive = isActive }, cancellationToken: cancellationToken));
+        if (affected == 1)
+        {
+            await _redisCache.RemoveAsync("servicehub:redis:catalog-version", cancellationToken);
+            _cache.InvalidateService(id);
+        }
         return affected == 1;
     }
 

@@ -9,7 +9,7 @@ using ServiceHub.Web.Services;
 
 namespace ServiceHub.Web.Controllers;
 
-[Authorize(Roles = AppRoles.ServiceProvider)]
+[Authorize(Roles = AppRoles.ServiceProvider, Policy = AuthorizationPolicies.ManageServices)]
 [Route("ServiceProvider")]
 public sealed class ServiceProviderController : Controller
 {

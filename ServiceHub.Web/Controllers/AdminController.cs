@@ -5,7 +5,7 @@ using ServiceHub.Web.Models;
 
 namespace ServiceHub.Web.Controllers;
 
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Admin, Policy = AuthorizationPolicies.AdminOnly)]
 [Route("Admin")]
 public sealed class AdminController : RoleDashboardControllerBase
 {

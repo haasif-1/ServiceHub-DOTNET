@@ -8,7 +8,7 @@ using ServiceHub.Web.Services;
 
 namespace ServiceHub.Web.Controllers;
 
-[Authorize(Roles = AppRoles.Admin)]
+[Authorize(Roles = AppRoles.Admin, Policy = AuthorizationPolicies.ManageBookings)]
 [Route("Admin/Bookings")]
 public sealed class AdminBookingsController : Controller
 {
@@ -76,6 +76,7 @@ public sealed class AdminBookingsController : Controller
 
     [HttpPost("{id:long}/Assign")]
     [ValidateAntiForgeryToken]
+    [Authorize(Policy = AuthorizationPolicies.AssignProviders)]
     public async Task<IActionResult> Assign(long id, AssignBookingFormViewModel model, CancellationToken cancellationToken)
     {
         var wantsJson = Request.Headers["X-Requested-With"] == "XMLHttpRequest"

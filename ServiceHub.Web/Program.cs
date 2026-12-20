@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Diagnostics;
 using ServiceHub.Web.Data;
 using ServiceHub.Web.Data.Repositories;
 using ServiceHub.Web.Data.Repositories.Interfaces;
@@ -9,8 +10,22 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllersWithViews();
 builder.Services.AddMemoryCache();
-builder.Services.AddDistributedMemoryCache();
+var redisConnection = builder.Configuration.GetConnectionString("Redis");
+if (!string.IsNullOrWhiteSpace(redisConnection))
+{
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.Configuration = redisConnection;
+        options.InstanceName = "ServiceHub:";
+    });
+}
+else
+{
+    builder.Services.AddDistributedMemoryCache();
+}
+builder.Services.AddScoped<RedisCacheService>();
 builder.Services.AddSignalR();
+builder.Services.AddHealthChecks();
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromMinutes(30);
@@ -40,6 +55,36 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
+
+// Inline middleware demonstration: middleware is a chain around the request.
+// Use calls the next middleware with await next(), then receives the response
+// as execution returns. Logging and headers must not read passwords or bodies.
+app.Use(async (context, next) =>
+{
+    var stopwatch = Stopwatch.StartNew();
+    var correlationId = context.TraceIdentifier;
+    context.Response.Headers["X-Correlation-ID"] = correlationId;
+    var logger = context.RequestServices.GetRequiredService<ILoggerFactory>()
+        .CreateLogger("ServiceHub.Middleware.RequestLogging");
+
+    logger.LogInformation(
+        "Request {Method} {Path} started with correlation {CorrelationId}",
+        context.Request.Method,
+        context.Request.Path,
+        correlationId);
+
+    await next();
+    stopwatch.Stop();
+
+    logger.LogInformation(
+        "Request {Method} {Path} finished with status {StatusCode} in {ElapsedMilliseconds} ms",
+        context.Request.Method,
+        context.Request.Path,
+        context.Response.StatusCode,
+        stopwatch.ElapsedMilliseconds);
+});
+
 app.UseRouting();
 app.UseSession();
 app.UseAuthentication();
@@ -47,6 +92,7 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 app.MapHub<ServiceHub.Web.Hubs.BookingHub>("/hubs/bookings");
+app.MapHealthChecks("/health");
 
 app.MapControllerRoute(
     name: "default",

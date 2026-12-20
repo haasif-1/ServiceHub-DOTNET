@@ -61,7 +61,29 @@ public static class IdentityServiceExtensions
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddEntityFrameworkStores<ApplicationDbContext>()
+            .AddClaimsPrincipalFactory<ServiceHubClaimsPrincipalFactory>()
             .AddDefaultTokenProviders();
+
+        services.AddAuthorization(options =>
+        {
+            options.AddPolicy(AuthorizationPolicies.AdminOnly,
+                policy => policy.RequireRole(AppRoles.Admin));
+            options.AddPolicy(AuthorizationPolicies.ManageServices,
+                policy => policy.RequireClaim(
+                    AppPermissions.PermissionClaimType,
+                    AppPermissions.ManageServices));
+            options.AddPolicy(AuthorizationPolicies.ManageBookings,
+                policy => policy.RequireClaim(
+                    AppPermissions.PermissionClaimType,
+                    AppPermissions.ManageBookings));
+            options.AddPolicy(AuthorizationPolicies.AssignProviders,
+                policy => policy.RequireRole(AppRoles.Admin)
+                    .RequireClaim(AppPermissions.PermissionClaimType, AppPermissions.AssignProviders));
+            options.AddPolicy(AuthorizationPolicies.ManageOwnBookings,
+                policy => policy.RequireClaim(
+                    AppPermissions.PermissionClaimType,
+                    AppPermissions.ManageOwnBookings));
+        });
 
         services.ConfigureApplicationCookie(options =>
         {

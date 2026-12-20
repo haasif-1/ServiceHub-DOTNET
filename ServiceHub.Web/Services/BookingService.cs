@@ -14,15 +14,18 @@ public sealed class BookingService
     private readonly IBookingRepository _bookings;
     private readonly BookingRealtimeNotifier _notifier;
     private readonly IMemoryCache _cache;
+    private readonly RedisCacheService? _redisCache;
 
     public BookingService(
         IBookingRepository bookings,
         BookingRealtimeNotifier notifier,
-        IMemoryCache cache)
+        IMemoryCache cache,
+        RedisCacheService? redisCache = null)
     {
         _bookings = bookings;
         _notifier = notifier;
         _cache = cache;
+        _redisCache = redisCache;
     }
 
     public static BookingDraft ToDraft(BookingFormViewModel model)
@@ -102,7 +105,7 @@ public sealed class BookingService
             outcome.ProviderUserId,
             new BookingRealtimeEvent(outcome.BookingId, BookingStatuses.Pending, "BookingCreated"),
             cancellationToken);
-        InvalidateDashboardStatistics();
+        await InvalidateDashboardStatisticsAsync(cancellationToken);
         return BookingResult.Success("Your booking was submitted and is pending.", outcome.BookingId);
     }
 
@@ -120,7 +123,7 @@ public sealed class BookingService
                 outcome.ProviderUserId,
                 new BookingRealtimeEvent(bookingId, BookingStatuses.Cancelled, "BookingStatusChanged"),
                 cancellationToken);
-            InvalidateDashboardStatistics();
+            await InvalidateDashboardStatisticsAsync(cancellationToken);
         }
         return result;
     }
@@ -144,7 +147,7 @@ public sealed class BookingService
                 outcome.ProviderUserId,
                 new BookingRealtimeEvent(bookingId, newStatus, "BookingStatusChanged"),
                 cancellationToken);
-            InvalidateDashboardStatistics();
+            await InvalidateDashboardStatisticsAsync(cancellationToken);
         }
         return result;
     }
@@ -186,13 +189,17 @@ public sealed class BookingService
                 new BookingRealtimeEvent(bookingId, BookingStatuses.Assigned, "ProviderAssigned"),
                 cancellationToken);
         }
-        InvalidateDashboardStatistics();
+        await InvalidateDashboardStatisticsAsync(cancellationToken);
         return BookingResult.Success("The booking was assigned.");
     }
 
-    private void InvalidateDashboardStatistics()
+    private async Task InvalidateDashboardStatisticsAsync(CancellationToken cancellationToken)
     {
         _cache.Remove("servicehub:dashboard:version");
+        if (_redisCache is not null)
+        {
+            await _redisCache.RemoveAsync("servicehub:redis:dashboard-version", cancellationToken);
+        }
     }
 
     private static BookingResult MapStatusOutcome(StatusUpdateOutcome outcome, string successMessage)

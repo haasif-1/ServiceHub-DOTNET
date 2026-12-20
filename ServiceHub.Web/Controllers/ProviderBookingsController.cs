@@ -8,7 +8,7 @@ using ServiceHub.Web.Services;
 
 namespace ServiceHub.Web.Controllers;
 
-[Authorize(Roles = AppRoles.ServiceProvider)]
+[Authorize(Roles = AppRoles.ServiceProvider, Policy = AuthorizationPolicies.ManageOwnBookings)]
 [Route("ServiceProvider/Bookings")]
 public sealed class ProviderBookingsController : Controller
 {

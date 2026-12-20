@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 using ServiceHub.Web.Data;
 using ServiceHub.Web.Models;
 
@@ -219,6 +221,59 @@ public class AccountPageTests : IClassFixture<ServiceHubWebApplicationFactory>
         });
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Service_provider_claims_include_service_and_own_booking_permissions()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var claimsFactory = scope.ServiceProvider.GetRequiredService<IUserClaimsPrincipalFactory<ApplicationUser>>();
+        var email = $"provider-{Guid.NewGuid():N}@example.com";
+        var user = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            FullName = "Test Provider",
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        var createResult = await userManager.CreateAsync(user, $"{Guid.NewGuid():N}Aa1!");
+        Assert.True(createResult.Succeeded);
+        Assert.True((await userManager.AddToRoleAsync(user, AppRoles.ServiceProvider)).Succeeded);
+
+        var principal = await claimsFactory.CreateAsync(user);
+
+        Assert.True(principal.HasClaim(AppPermissions.PermissionClaimType, AppPermissions.ManageServices));
+        Assert.True(principal.HasClaim(AppPermissions.PermissionClaimType, AppPermissions.ManageOwnBookings));
+        Assert.False(principal.HasClaim(AppPermissions.PermissionClaimType, AppPermissions.AssignProviders));
+    }
+
+    [Fact]
+    public async Task AssignProviders_policy_denies_customer_principals()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var claimsFactory = scope.ServiceProvider.GetRequiredService<IUserClaimsPrincipalFactory<ApplicationUser>>();
+        var authorizationService = scope.ServiceProvider.GetRequiredService<IAuthorizationService>();
+        var email = $"customer-{Guid.NewGuid():N}@example.com";
+        var user = new ApplicationUser
+        {
+            UserName = email,
+            Email = email,
+            FullName = "Test Customer",
+            CreatedAtUtc = DateTime.UtcNow
+        };
+
+        Assert.True((await userManager.CreateAsync(user, $"{Guid.NewGuid():N}Aa1!")).Succeeded);
+        Assert.True((await userManager.AddToRoleAsync(user, AppRoles.Customer)).Succeeded);
+        var principal = await claimsFactory.CreateAsync(user);
+        var result = await authorizationService.AuthorizeAsync(
+            principal,
+            null,
+            AuthorizationPolicies.AssignProviders);
+
+        Assert.False(result.Succeeded);
     }
 
     private HttpClient CreateClient()
